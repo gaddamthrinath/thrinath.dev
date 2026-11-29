@@ -1,5 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import TableOfContents from '../components/TableOfContents.astro';
 import type { CollectionEntry } from 'astro:content';
 
 interface Props {
@@ -85,12 +86,12 @@ const jsonLd = {
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-  <div class="container--narrow">
-    <div class="article-header">
+  <div class="article-shell">
+    <header class="article-header">
       <div class="cat-breadcrumb">
         <a href="/">Home</a> / <a href={`/${category}`}>{label}</a>
       </div>
-      <div class="cat-accent" style={`background: ${color}`}></div>
+      <span class={`topic topic--${category}`}>{label}</span>
       <h1>{title}</h1>
       <p class="article-header-desc">{description}</p>
       <div class="reading-meta">
@@ -104,16 +105,17 @@ const jsonLd = {
           {tags.map(t => <span class="tag">{t}</span>)}
         </div></>}
       </div>
+    </header>
+
+    <div class="article-reading-grid">
+      <article class="prose">
+        <slot />
+      </article>
+      <TableOfContents />
     </div>
 
-    <article class="prose">
-      <slot />
-    </article>
-
-    <div style="padding: 0 0 3rem; border-top: 1px solid var(--color-border); padding-top: 2rem;">
-      <a href={`/${category}`} class="btn btn-outline">
-        More in {label}
-      </a>
+    <div class="article-footer">
+      <a href={`/${category}`} class="text-link">More in {label} <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </BaseLayout>

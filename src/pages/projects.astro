@@ -2,7 +2,27 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const projects = [
- 
+  {
+    label: 'Open source · Local AI',
+    name: 'Qwen Resume Parser',
+    desc: 'A locally run resume parser built around a fine-tuned Qwen2.5 0.5B model. It combines layout-aware PDF OCR, FastAPI, Ollama-hosted GGUF models, and post-processing for reliable structured JSON extraction.',
+    stack: ['Python', 'FastAPI', 'Qwen', 'Ollama', 'LiteParse'],
+    links: [{ href: 'https://github.com/gaddamthrinath/qwen2.5-0.5b-resume-parser', text: 'View source ↗' }],
+  },
+  {
+    label: 'Open source · Edge AI',
+    name: 'Chrome Dino Edge AI',
+    desc: 'A compact PyTorch model trained to play Chrome Dino and deployed directly to an ESP8266. A Python bridge streams game state while on-chip C inference makes decisions in real time.',
+    stack: ['PyTorch', 'Python', 'C', 'ESP8266', 'Serial'],
+    links: [{ href: 'https://github.com/gaddamthrinath/nodemcu-dino-ai', text: 'View source ↗' }],
+  },
+  {
+    label: 'Open source · In progress',
+    name: 'Huddilo',
+    desc: 'A self-hosted video-meeting application with a Next.js interface, Express API, Socket.IO signalling, mediasoup foundations, and coturn infrastructure. The waiting-room workflow is complete; media publishing is still in development.',
+    stack: ['Next.js', 'Express', 'Socket.IO', 'mediasoup', 'MongoDB'],
+    links: [{ href: 'https://github.com/gaddamthrinath/huddilo', text: 'View source ↗' }],
+  },
   {
     label: 'Production · E-Commerce',
     name: 'EduTech Platform',

@@ -1,0 +1,48 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  showCategory?: boolean;
+}
+
+const { posts, showCategory = true } = Astro.props;
+const labels: Record<string, string> = {
+  ai: 'AI', backend: 'Backend', architecture: 'Architecture', security: 'Security', notes: 'Notes',
+};
+
+const readingTime = (post: CollectionEntry<'blog'>) =>
+  Math.max(1, Math.round((post.body ?? '').trim().split(/\s+/).filter(Boolean).length / 200));
+---
+
+<ol class="post-list">
+  {posts.map(post => {
+    const date = new Date(post.data.publishedAt).toLocaleDateString('en-US', {
+      year: 'numeric', month: 'short', day: 'numeric',
+    });
+    const title = post.data.title.toLowerCase();
+    const search = `${title} ${post.data.description} ${post.data.tags.join(' ')} ${post.data.category}`.toLowerCase();
+    return (
+      <li class="post-list-entry" data-post data-category={post.data.category} data-search={search}>
+        <a href={`/${post.data.category}/${post.data.slug ?? post.id}`} class="post-row">
+          <div class="post-row-meta">
+            {showCategory && <span class={`topic topic--${post.data.category}`}>{labels[post.data.category]}</span>}
+            <span>{date}</span>
+            <span aria-hidden="true">·</span>
+            <span>{readingTime(post)} min read</span>
+          </div>
+          <div class="post-row-content">
+            <h2>{post.data.title}</h2>
+            <p>{post.data.description}</p>
+            {post.data.tags.length > 0 && (
+              <div class="tag-list" aria-label="Topics">
+                {post.data.tags.slice(0, 4).map(tag => <span class="tag">{tag}</span>)}
+              </div>
+            )}
+          </div>
+          <span class="post-row-arrow" aria-hidden="true">↗</span>
+        </a>
+      </li>
+    );
+  })}
+</ol>

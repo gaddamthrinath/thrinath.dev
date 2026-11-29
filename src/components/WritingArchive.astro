@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import PostList from './PostList.astro';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort((a, b) =>
+  new Date(b.data.publishedAt).valueOf() - new Date(a.data.publishedAt).valueOf()
+);
+const topics = [['all', 'All'], ['ai', 'AI'], ['backend', 'Backend'], ['security', 'Security'], ['notes', 'Notes']];
+---
+
+<section class="archive-hero container">
+  <p class="landing-greeting" aria-label="Hello, I’m Thrinath."><span aria-hidden="true">Hello, I’m Thrinath.</span></p>
+  <h1>Notes on building software.</h1>
+  <p>Practical writing on AI, backend systems, security, and the lessons found while making software work in the real world.</p>
+</section>
+<section class="container archive-content">
+  <div class="archive-controls">
+    <label class="search-field"><span class="sr-only">Search writing</span><input id="writing-search" type="search" placeholder="Search posts, topics, and tags" /></label>
+    <div class="filter-group" aria-label="Filter posts by topic">
+      {topics.map(([slug, label]) => <button class:list={['filter-button', { active: slug === 'all' }]} data-filter={slug}>{label}</button>)}
+    </div>
+  </div>
+  <p class="results-count" id="results-count">{posts.length} posts</p>
+  <PostList posts={posts} />
+</section>
+
+<script>
+  const search = document.querySelector<HTMLInputElement>('#writing-search');
+  const filters = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+  const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-post]'));
+  const count = document.querySelector('#results-count');
+  let selected = 'all';
+  const update = () => {
+    const term = search?.value.trim().toLowerCase() ?? '';
+    const visible = entries.filter(entry => {
+      const matchTopic = selected === 'all' || entry.dataset.category === selected;
+      const matchSearch = !term || entry.dataset.search?.includes(term);
+      entry.hidden = !(matchTopic && matchSearch);
+      return matchTopic && matchSearch;
+    });
+    if (count) count.textContent = `${visible.length} ${visible.length === 1 ? 'post' : 'posts'}`;
+  };
+  search?.addEventListener('input', update);
+  filters.forEach(button => button.addEventListener('click', () => {
+    selected = button.dataset.filter ?? 'all';
+    filters.forEach(item => item.classList.toggle('active', item === button));
+    update();
+  }));
+</script>

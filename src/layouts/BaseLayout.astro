@@ -37,7 +37,7 @@ const resolvedOgImage = ogImage ?? defaultOgImage;
   <link rel="sitemap" href="/sitemap-index.xml" />
   <meta name="robots" content="index, follow" />
   <meta name="author" content="Thrinath Gaddam" />
-  <meta name="theme-color" content="#197AA9" />
+  <meta name="theme-color" content="#F7F7F2" />
 
   <title>{title}</title>
   <meta name="description" content={description} />
@@ -78,13 +78,9 @@ const resolvedOgImage = ogImage ?? defaultOgImage;
     <div class="nav-inner">
       <a href="/" class="nav-logo">thrinath<span>.dev</span></a>
       <ul class="nav-links" id="nav-links">
-        <li><a href="/ai">AI</a></li>
-        <li><a href="/backend">Backend</a></li>
-        <li><a href="/architecture">Architecture</a></li>
-        <li><a href="/security">Security</a></li>
-        <li><a href="/notes">Notes</a></li>
-        <li><a href="/projects">Projects</a></li>
+        <li class="nav-topics"><details><summary>Topics</summary><div class="topic-menu"><a href="/ai">AI</a><a href="/backend">Backend</a><a href="/security">Security</a><a href="/notes">Notes</a></div></details></li>
         <li><a href="/about">About</a></li>
+        <li><a href="/projects">Projects</a></li>
       </ul>
       <button class="nav-hamburger" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
         <span></span>
@@ -117,12 +113,43 @@ const resolvedOgImage = ogImage ?? defaultOgImage;
       toggle.setAttribute('aria-expanded', String(open));
     });
 
-    // highlight active nav link
+    // Highlight active nav link.
     const path = window.location.pathname;
     document.querySelectorAll('.nav-links a').forEach(a => {
       const href = (a as HTMLAnchorElement).getAttribute('href') ?? '';
-      if (href !== '/' && path.startsWith(href)) a.classList.add('active');
+      if ((href === '/' && path === '/') || (href !== '/' && path.startsWith(href))) a.classList.add('active');
     });
+
+    document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
+      const code = pre.querySelector('code');
+      if (!code) return;
+      const language = [...code.classList].find(name => name.startsWith('language-'))?.replace('language-', '') ?? 'text';
+      const header = document.createElement('div');
+      header.className = 'code-block-header';
+      const label = document.createElement('span');
+      label.textContent = language;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'copy-code';
+      copy.textContent = 'Copy';
+      copy.setAttribute('aria-label', `Copy ${language} code`);
+      copy.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        copy.textContent = 'Copied';
+        window.setTimeout(() => { copy.textContent = 'Copy'; }, 1600);
+      });
+      header.append(label, copy);
+      pre.before(header);
+    });
+
+    const nav = document.getElementById('main-nav');
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+      const currentScrollY = window.scrollY;
+      const scrollingDown = currentScrollY > lastScrollY;
+      nav?.classList.toggle('nav-hidden', scrollingDown && currentScrollY > 96);
+      lastScrollY = currentScrollY;
+    }, { passive: true });
   </script>
 </body>
 </html>

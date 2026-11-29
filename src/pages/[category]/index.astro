@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
 
 export async function getStaticPaths() {
   const categoryMap: Record<string, { label: string; desc: string; color: string }> = {
@@ -52,10 +53,10 @@ const posts = allPosts.sort((a, b) =>
   title={`${label} — thrinath.dev`}
   description={desc}
 >
-  <div class="container--narrow">
+  <div class="container category-page">
     <div class="cat-header">
       <div class="cat-breadcrumb"><a href="/">Home</a> / {label}</div>
-      <div class="cat-accent" style={`background: ${color}`}></div>
+      <span class={`topic topic--${slug}`}>{label}</span>
       <h1>{label}</h1>
       <p class="cat-desc">{desc}</p>
     </div>
@@ -65,30 +66,7 @@ const posts = allPosts.sort((a, b) =>
         <p>No posts yet. Check back soon.</p>
       </div>
     ) : (
-      <ul class="post-list">
-        {posts.map(post => {
-          const dateStr = new Date(post.data.publishedAt).toLocaleDateString('en-US', {
-            month: 'short', day: 'numeric', year: 'numeric',
-          });
-          return (
-            <li>
-              <a href={`/${post.data.category}/${post.id}`} class="post-list-item">
-                <div class="post-list-meta">
-                  <span>{dateStr}</span>
-                  {post.data.tags.length > 0 && (
-                    <>
-                      <span class="post-card-dot"></span>
-                      {post.data.tags.slice(0, 3).map(t => <span class="tag">{t}</span>)}
-                    </>
-                  )}
-                </div>
-                <div class="post-list-title">{post.data.title}</div>
-                <div class="post-list-desc">{post.data.description}</div>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      <PostList posts={posts} showCategory={false} />
     )}
   </div>
 </BaseLayout>

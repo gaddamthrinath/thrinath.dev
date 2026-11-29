@@ -1,0 +1,34 @@
+---
+---
+<aside class="article-toc" aria-label="Table of contents">
+  <p>On this page</p>
+  <nav id="article-toc-links"></nav>
+</aside>
+
+<script>
+  const article = document.querySelector<HTMLElement>('.prose');
+  const toc = document.querySelector<HTMLElement>('#article-toc-links');
+  const headings = article ? Array.from(article.querySelectorAll<HTMLElement>('h2, h3')) : [];
+
+  if (!toc || !headings.length) {
+    document.querySelector('.article-toc')?.remove();
+  } else {
+    const slugify = (value: string) => value.toLowerCase().trim()
+      .replace(/[^\w\s-]/g, '').replace(/\s+/g, '-');
+    headings.forEach((heading, index) => {
+      heading.id ||= `${slugify(heading.textContent ?? '')}-${index}`;
+      const link = document.createElement('a');
+      link.href = `#${heading.id}`;
+      link.textContent = heading.textContent;
+      link.className = heading.tagName === 'H3' ? 'toc-subheading' : '';
+      toc.append(link);
+    });
+    const links = Array.from(toc.querySelectorAll('a'));
+    const observer = new IntersectionObserver((entries) => {
+      const active = entries.filter(entry => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (active) links.forEach(link => link.classList.toggle('active', link.hash === `#${active.target.id}`));
+    }, { rootMargin: '-16% 0px -72% 0px' });
+    headings.forEach(heading => observer.observe(heading));
+  }
+</script>
