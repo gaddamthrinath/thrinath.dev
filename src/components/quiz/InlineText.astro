@@ -1,0 +1,10 @@
+---
+import { splitInlineCode } from '../../utils/formatInlineCode';
+
+interface Props {
+  text: string;
+}
+
+const segments = splitInlineCode(Astro.props.text);
+---
+{segments.map((seg) => (seg.type === 'code' ? <code>{seg.value}</code> : seg.value))}

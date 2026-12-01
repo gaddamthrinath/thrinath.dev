@@ -1,0 +1,119 @@
+---
+import type { QuizQuestion } from '../../types/quiz';
+import CodeBlock from './CodeBlock.astro';
+import InlineText from './InlineText.astro';
+import MCQOption from './MCQOption.astro';
+import QuestionExplanation from './QuestionExplanation.astro';
+
+interface Props {
+  question: QuizQuestion;
+}
+
+const { question } = Astro.props;
+const panelId = `${question.id}-explanation`;
+const clientMeta = {
+  id: question.id,
+  number: question.number,
+  examNumber: question.examNumber,
+  topicId: question.topicId,
+  topicLabel: question.topicLabel,
+  title: question.title,
+  correctOptionId: question.correctOptionId,
+  feedbackByOption: Object.fromEntries(
+    question.options.map((opt) => [opt.id, opt.feedback])
+  ),
+};
+---
+
+<section
+  class="mcq-card quiz-surface"
+  id={question.id}
+  data-mcq-card
+  data-question-id={question.id}
+  aria-labelledby={`${question.id}-heading`}
+>
+  <script
+    type="application/json"
+    data-mcq-meta
+    set:html={JSON.stringify(clientMeta)}
+  />
+
+  <div class="mcq-meta">
+    <div class="mcq-meta-left">
+      <span class="mcq-number">Question {question.number}</span>
+      {question.examNumber !== undefined && (
+        <span class="mcq-exam-ref">Exam #{question.examNumber}</span>
+      )}
+      <span class="mcq-badge">{question.topicLabel}</span>
+      <span class="mcq-badge">{question.difficulty}</span>
+    </div>
+    <div class="mcq-meta-right">
+      <span class="mcq-badge mcq-badge--recorded" data-attempt-badge hidden></span>
+      <span class="mcq-badge mcq-badge--assisted" data-assisted-badge hidden>
+        Explanation viewed first
+      </span>
+    </div>
+  </div>
+
+  <h4 class="mcq-question-text" id={`${question.id}-heading`}>
+    <InlineText text={question.questionText} />
+  </h4>
+
+  {question.codeSnippet && (
+    <div class="mcq-code-wrap">
+      <CodeBlock
+        code={question.codeSnippet}
+        lang={question.codeLang ?? 'js'}
+      />
+    </div>
+  )}
+
+  <fieldset class="mcq-options">
+    <legend>Answer choices for Question {question.number}</legend>
+    {question.options.map((option) => (
+      <MCQOption questionId={question.id} option={option} />
+    ))}
+  </fieldset>
+
+  <div
+    class="mcq-feedback"
+    data-feedback-box
+    role="status"
+    aria-live="polite"
+    hidden
+  >
+    <div class="mcq-feedback-head">
+      <span class="mcq-feedback-verdict" data-feedback-verdict></span>
+    </div>
+    <p class="mcq-feedback-body" data-feedback-body></p>
+    <p class="mcq-feedback-note" data-feedback-note hidden></p>
+  </div>
+
+  <div class="mcq-actions">
+    <div class="mcq-actions-left">
+      <button
+        type="button"
+        class="mcq-explain-btn"
+        data-explain-toggle
+        aria-expanded="false"
+        aria-controls={panelId}
+      >
+        Show Explanation
+      </button>
+      <span class="mcq-explain-hint" data-explain-hint>
+        Contains the correct answer
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="quiz-btn-ghost"
+      data-try-again
+      hidden
+    >
+      Try Again
+    </button>
+  </div>
+
+  <QuestionExplanation question={question} />
+</section>

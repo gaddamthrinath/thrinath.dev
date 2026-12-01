@@ -1,0 +1,28 @@
+---
+import type { QuizOption } from '../../types/quiz';
+import InlineText from './InlineText.astro';
+
+interface Props {
+  questionId: string;
+  option: QuizOption;
+}
+
+const { questionId, option } = Astro.props;
+---
+
+<button
+  type="button"
+  class="mcq-option"
+  data-option-btn
+  data-question-id={questionId}
+  data-option-id={option.id}
+  aria-pressed="false"
+>
+  <span class="mcq-option-main">
+    <span class="mcq-option-key" aria-hidden="true">{option.id}</span>
+    <span class="mcq-option-text">
+      <InlineText text={option.text} />
+    </span>
+  </span>
+  <span class="mcq-option-status" data-option-status aria-hidden="true"></span>
+</button>

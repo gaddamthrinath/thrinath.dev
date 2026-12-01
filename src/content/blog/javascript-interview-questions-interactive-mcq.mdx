@@ -1,0 +1,256 @@
+---
+title: "40 JavaScript Interview Questions That Test Your Real Understanding of JavaScript"
+description: "Learn JavaScript internals—objects, promises, the event loop, arrays, closures, prototypes, async patterns, and JSON—through 40 interactive MCQs with clear explanations, including 25 adapted from an automation engineer screening assessment."
+category: "notes"
+tags: ["javascript", "interview-prep", "promises", "event-loop", "closures", "json", "nodejs"]
+publishedAt: 2026-12-01
+slug: "javascript-interview-questions-interactive-mcq"
+---
+
+import '../../styles/quiz.css';
+import {
+  JS_INTERVIEW_TOPICS,
+  JS_INTERVIEW_QUESTIONS,
+  JS_INTERVIEW_QUESTIONS_BY_ID,
+} from '../../data/quizzes/javascript-interview-questions';
+import InteractiveMCQ from '../../components/quiz/InteractiveMCQ.astro';
+import TopicNavigation from '../../components/quiz/TopicNavigation.astro';
+import QuizSummary from '../../components/quiz/QuizSummary.astro';
+import ConceptDiagram from '../../components/quiz/ConceptDiagram.astro';
+
+Most JavaScript interview questions look simple at first glance. You get a three-line snippet, four short options, and a minute to guess the output. No binary trees, no dynamic programming.
+
+Yet those tiny snippets trip up experienced developers all the time. Memorizing syntax is not enough. If you only remember *how* to write spread syntax, `.sort()`, `async/await`, or `JSON.stringify()`, you end up guessing whenever code behaves slightly off the happy path. To answer reliably—and avoid subtle bugs in browser apps or Node.js services—you need a clear picture of what JavaScript is doing underneath: how objects sit in memory, how the event loop orders tasks, how closures hold variables, and how values get coerced or serialized.
+
+This interactive guide covers **40 JavaScript and JSON questions**—25 adapted from the JavaScript and JSON portion of an automation engineer initial screening assessment, plus 15 more covering prototypes, `this` binding, destructuring, `fetch()`, and async patterns. Click an option for instant feedback, or open the explanation whenever you want to study the concept first. Your first attempt on each question is saved locally in your browser so you can review missed topics at the bottom.
+
+<TopicNavigation
+  topics={JS_INTERVIEW_TOPICS}
+  questions={JS_INTERVIEW_QUESTIONS}
+/>
+
+---
+
+## Section 1: JavaScript Objects and Memory
+
+Before we touch the first five questions, it helps to ground yourself in one foundational idea: **JavaScript separates primitive values from object references**.
+
+When you assign a primitive—a `number`, `string`, `boolean`, `undefined`, `null`, `symbol`, or `bigint`—to a variable, that variable holds the value directly. Copying it to another variable creates an independent copy.
+
+Objects, arrays, and functions work differently. They live in **heap memory**, and your variable only stores a **reference** (essentially a pointer) to that memory address. Copying an object with `{ ...obj }` or `Object.assign({}, obj)` allocates a new top-level container, **but copies nested references as-is**. That single detail explains shallow-copy bugs, why `Object.freeze()` stops halfway down an object tree, and why `Map` treats two identical-looking `{ id: 1 }` objects as completely distinct keys.
+
+<ConceptDiagram kind="references" />
+
+### Locking down objects: preventExtensions, seal, and freeze
+
+JavaScript gives you three escalating ways to restrict mutations on an object. Interviews frequently test whether you know where each one stops:
+
+| Method | Add new properties | Delete existing properties | Modify existing values | Deep (nested objects) |
+| :--- | :--- | :--- | :--- | :--- |
+| `Object.preventExtensions(obj)` | No | Yes | Yes | No (shallow) |
+| `Object.seal(obj)` | No | No | Yes | No (shallow) |
+| `Object.freeze(obj)` | No | No | No | No (shallow) |
+
+Notice that **none of them are deep**. If a frozen config object contains a nested array or object, that inner object remains completely mutable unless you recursively freeze it yourself.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q1} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q2} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q3} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q4} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q5} />
+
+---
+
+## Section 2: Promises and Asynchronous JavaScript
+
+Asynchronous JavaScript bugs usually happen when developers reason about Promises as if they were sequential steps rather than scheduled state transitions.
+
+A Promise is always in one of three states: **pending**, **fulfilled** (resolved with a value), or **rejected** (failed with a reason). Once a Promise settles (becomes fulfilled or rejected), its state is locked forever—it cannot settle a second time.
+
+### Choosing the right Promise combinator
+
+When you run multiple async operations in parallel—such as querying three microservices in a Node.js route handler—JavaScript gives you four combinators. Knowing *exactly* when each one short-circuits is a staple interview topic:
+
+| Combinator | Resolves when... | Rejects when... | Empty array `[]` | Common use case |
+| :--- | :--- | :--- | :--- | :--- |
+| `Promise.all(list)` | **All** promises fulfill | **Any** promise rejects (fail-fast) | Resolves to `[]` | Dependent batch fetches where every piece is required |
+| `Promise.any(list)` | **First** promise fulfills | **All** promises reject (`AggregateError`) | Rejects with `AggregateError` | Fastest healthy mirror or redundant cache lookup |
+| `Promise.race(list)` | **First** promise settles (if fulfilled) | **First** promise settles (if rejected) | Stays pending forever | Request timeouts (`Promise.race([fetch(...), timeout])`) |
+| `Promise.allSettled(list)` | **All** promises settle | Never rejects for input failures | Resolves to `[]` | Independent jobs where you want every success and error |
+
+<ConceptDiagram kind="promises" />
+
+One crucial point to keep in mind: **when `Promise.all()` rejects early, it does not cancel the other in-flight promises**. If `p1` and `p3` are `fetch()` calls or database queries, they keep running in the background until they finish unless you pass an `AbortSignal` (via `AbortController`) and abort them explicitly in your `catch` block.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q6} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q7} />
+
+### How the Event Loop orders work
+
+Every time you mix `console.log()`, `setTimeout()`, and `Promise.then()` (or `async`/`await`), the JavaScript runtime coordinates execution across three places:
+
+1. **The Call Stack**: Runs all synchronous code from top to bottom until the stack is completely empty.
+2. **The Microtask Queue**: Holds Promise `.then/.catch/.finally` reactions, `await` continuations, and `queueMicrotask()` callbacks. As soon as the call stack empties, the engine drains **every** queued microtask (including new microtasks queued by earlier microtasks) before moving on.
+3. **The Task (Macrotask) Queue**: Holds timer callbacks (`setTimeout`, `setInterval`), I/O callbacks, and UI events. The event loop picks one task per turn, runs it to completion, and then drains the microtask queue again.
+
+<ConceptDiagram kind="event-loop" />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q8} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q9} />
+
+---
+
+## Section 3: JavaScript Arrays and Data Structures
+
+Array methods look clean and declarative, which makes it easy to gloss over what they actually return—or whether they quietly mutate the array you passed in.
+
+### Mutating vs. non-mutating array methods
+
+If you work with React state, shared caches, or functional pipelines in Node.js, accidentally mutating an array in place causes stale renders and cross-request bugs. ES2023 even introduced non-mutating counterparts for the worst offenders:
+
+| Operation | Mutating (modifies original) | Non-mutating (returns new array) |
+| :--- | :--- | :--- |
+| Sort elements | `arr.sort()` | `arr.toSorted()` |
+| Reverse order | `arr.reverse()` | `arr.toReversed()` |
+| Remove / insert at index | `arr.splice()` | `arr.toSpliced()` |
+| Replace one index | `arr[i] = val` | `arr.with(i, val)` |
+| Extract subarray | — | `arr.slice()` |
+| Transform / filter | — | `arr.map()`, `arr.filter()`, `arr.flatMap()` |
+
+Keep an eye on `.map()`, `.reduce()`, and `.sort()` as well: `.map()` always returns an array of the **exact same length**, `.reduce()` changes its starting behavior completely if you omit the second `initialValue` argument, and `.sort()` compares elements as **strings** unless you pass a comparator function.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q10} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q11} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q12} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q13} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q14} />
+
+---
+
+## Section 4: JavaScript Fundamentals and Internal Behavior
+
+These five questions test the parts of JavaScript where intuition from other languages—or casual assumptions about syntax—can steer you wrong: binary floating-point math, falsy vs. nullish values, `this` binding rules, historical `typeof` quirks, and how closures interact with `var` vs. `let` inside loops.
+
+### Why `var` loops and closures collide
+
+A closure does not freeze the value of an outer variable when a function is defined. Instead, it holds a live reference to that variable's **lexical binding**. When a `for` loop uses `var i`, all iterations share one single `i` variable in the enclosing function scope. Switching to `let i` tells the JavaScript engine to allocate a fresh binding for every single loop iteration.
+
+<ConceptDiagram kind="closures" />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q15} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q16} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q17} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q18} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q19} />
+
+---
+
+## Section 5: JSON Serialization and Parsing
+
+In full-stack and Node.js work, `JSON.stringify()` and `JSON.parse()` sit on the boundary between your application memory, HTTP APIs, `localStorage`, and databases like PostgreSQL. Most developers treat them as simple text converters—until a database `BigInt` crashes an Express route, an ISO timestamp stays a string instead of a `Date`, or an `undefined` value turns into `null` inside an array.
+
+### How `JSON.stringify()` handles every JavaScript value
+
+Bookmark this reference table—virtually every JSON interview question comes straight from one of these rows:
+
+| JavaScript Value | In an Object (`{ k: val }`) | In an Array (`[val]`) | Top-level `JSON.stringify(val)` |
+| :--- | :--- | :--- | :--- |
+| `string`, finite `number`, `boolean`, `null` | Serialized directly | Serialized directly | Serialized directly |
+| `Date` | ISO-8601 string (via `.toJSON()`) | ISO-8601 string | ISO-8601 string |
+| `undefined` | **Key omitted** | Converted to `null` | Returns `undefined` (not a string!) |
+| Function | **Key omitted** | Converted to `null` | Returns `undefined` |
+| `Symbol("x")` | **Key omitted** (and symbol keys skipped) | Converted to `null` | Returns `undefined` |
+| `NaN`, `Infinity`, `-Infinity` | Converted to `null` | Converted to `null` | `"null"` |
+| `Map`, `Set` | Serialized as `{}` (empty object) | Serialized as `{}` | `"{}"` |
+| `BigInt` (`10n`) | **Throws `TypeError`** | **Throws `TypeError`** | **Throws `TypeError`** |
+| Circular reference | **Throws `TypeError`** | **Throws `TypeError`** | **Throws `TypeError`** |
+
+Remember the optional parameters too: `JSON.stringify(value, replacer, space)` lets you filter or transform outgoing values (including converting `BigInt` to strings), while `JSON.parse(text, reviver)` lets you hydrate incoming ISO strings back into `Date` objects during parsing.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q20} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q21} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q22} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q23} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q24} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q25} />
+
+---
+
+## Section 6: Prototypes, Classes, and `this` Binding
+
+Most JavaScript objects are linked to a parent **prototype** object. When you look up a property or method that isn't directly on the object, JavaScript walks up that chain until it finds it or reaches `null`. Meanwhile, how a regular function is called—with `obj.fn()`, standalone `fn()`, or `new Fn()`—decides what `this` points to inside it.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q26} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q27} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q28} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q29} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q30} />
+
+---
+
+## Section 7: Type Coercion, Destructuring, and Operators
+
+Modern JavaScript syntax saves a lot of boilerplate, but each shortcut has exact rules under the hood. Destructuring defaults only trigger on `undefined` (not `null`), `&&` and `||` return one of their operands instead of a boolean, and `?.` stops evaluating the moment it sees `null` or `undefined`.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q31} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q32} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q33} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q34} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q35} />
+
+---
+
+## Section 8: Async Patterns, Fetch, and Memory
+
+Real-world bugs often hide in everyday async patterns: passing `async` callbacks into `forEach()`, assuming `fetch()` throws on a `404`, returning a Promise inside `try/catch` without `await`, or keeping objects alive in a `Map` when you meant to use a `WeakMap`.
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q36} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q37} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q38} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q39} />
+
+<InteractiveMCQ question={JS_INTERVIEW_QUESTIONS_BY_ID.q40} />
+
+---
+
+## Assessment Summary and Next Steps
+
+Once you have worked through the questions above, check your topic breakdown below. Any question you missed on your first attempt is listed under **Questions to Revisit** so you can jump straight back to the underlying concept and practice again.
+
+<QuizSummary
+  topics={JS_INTERVIEW_TOPICS}
+  questions={JS_INTERVIEW_QUESTIONS}
+  storageKey="thrinath-dev-js-interview-40-v1"
+/>
+
+If you want to lock these internals into muscle memory, try opening a Node.js REPL (`node`) and deliberately breaking the assumptions behind the questions you missed: mutate a nested property after `{ ...obj }`, wrap `Promise.race` around a fast-failing promise, or run `JSON.stringify` on a PostgreSQL-style row containing `10n` and `new Date()`. Seeing the exact runtime behavior in front of you makes these questions effortless in real interviews—and far easier to spot in code reviews.

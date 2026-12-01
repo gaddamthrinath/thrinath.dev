@@ -121,6 +121,7 @@ const resolvedOgImage = ogImage ?? defaultOgImage;
     });
 
     document.querySelectorAll<HTMLElement>('.prose pre').forEach(pre => {
+      if (pre.previousElementSibling?.classList.contains('code-block-header')) return;
       const code = pre.querySelector('code');
       if (!code) return;
       const language = [...code.classList].find(name => name.startsWith('language-'))?.replace('language-', '') ?? 'text';

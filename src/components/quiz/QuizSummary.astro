@@ -1,0 +1,80 @@
+---
+import type { QuizQuestion, QuizTopicMeta } from '../../types/quiz';
+
+interface Props {
+  topics: QuizTopicMeta[];
+  questions: QuizQuestion[];
+  storageKey?: string;
+}
+
+const { topics, questions, storageKey = 'thrinath-dev-quiz-v1' } = Astro.props;
+---
+
+<section
+  class="quiz-summary quiz-surface"
+  id="assessment-summary"
+  data-quiz-summary
+  data-storage-key={storageKey}
+  aria-labelledby="assessment-summary-heading"
+>
+  <div class="quiz-summary-head">
+    <div>
+      <h3 id="assessment-summary-heading">Your Assessment Summary</h3>
+      <span class="quiz-summary-score" data-summary-overall>
+        0 / {questions.length} attempted
+      </span>
+    </div>
+    <div class="quiz-progress-actions">
+      <button type="button" class="quiz-btn-ghost" data-reset-init>
+        Reset Progress
+      </button>
+      <div class="quiz-reset-confirm" data-reset-confirm hidden>
+        <span>Clear saved score?</span>
+        <button
+          type="button"
+          class="quiz-btn-ghost quiz-btn-danger"
+          data-reset-confirm-btn
+        >
+          Confirm Reset
+        </button>
+        <button type="button" class="quiz-btn-ghost" data-reset-cancel-btn>
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <p style="margin: 0 0 0.75rem; font-size: 0.86rem; color: var(--muted);" data-summary-assisted>
+    Answer questions above to see your topic breakdown and revisit any missed concepts.
+  </p>
+
+  <div class="quiz-topic-breakdown">
+    {topics.map((topic) => {
+      const count = questions.filter((q) => q.topicId === topic.id).length;
+      return (
+        <div class="quiz-topic-stat-row" data-summary-topic={topic.id}>
+          <span class="quiz-topic-stat-name">{topic.label}</span>
+          <div class="quiz-topic-bar-track" aria-hidden="true">
+            <div class="quiz-topic-bar-fill" data-summary-topic-bar={topic.id}></div>
+          </div>
+          <span class="quiz-topic-stat-nums" data-summary-topic-nums={topic.id}>
+            0 / {count} correct
+          </span>
+        </div>
+      );
+    })}
+  </div>
+
+  <div class="quiz-review-box">
+    <h4>Questions to Revisit</h4>
+    <p class="quiz-review-empty" data-review-empty>
+      No incorrect answers recorded yet.
+    </p>
+    <ul class="quiz-review-list" data-review-list hidden></ul>
+  </div>
+</section>
+
+<script>
+  import { initQuizEngine } from '../../scripts/quiz-engine';
+  initQuizEngine();
+</script>

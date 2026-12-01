@@ -1,0 +1,134 @@
+---
+import type { QuizQuestion } from '../../types/quiz';
+import CodeBlock from './CodeBlock.astro';
+import InlineText from './InlineText.astro';
+
+interface Props {
+  question: QuizQuestion;
+}
+
+const { question } = Astro.props;
+const { explanation } = question;
+const correctOpt = question.options.find((o) => o.id === question.correctOptionId);
+const panelId = `${question.id}-explanation`;
+---
+
+<div
+  class="mcq-explanation"
+  id={panelId}
+  data-explanation-panel
+  data-question-id={question.id}
+  hidden
+>
+  <div class="mcq-exp-answer">
+    <strong>Correct answer: Option {question.correctOptionId}</strong>
+    {correctOpt && (
+      <>
+        {' — '}
+        <InlineText text={correctOpt.text} />
+      </>
+    )}
+    {explanation.correctSummary && (
+      <p style="margin: 0.35rem 0 0;">
+        <InlineText text={explanation.correctSummary} />
+      </p>
+    )}
+  </div>
+
+  <div class="mcq-exp-section">
+    <h4>Concept explanation</h4>
+    {explanation.conceptExplanation.map((para) => (
+      <p>
+        <InlineText text={para} />
+      </p>
+    ))}
+  </div>
+
+  <div class="mcq-exp-section">
+    <h4>Step-by-step execution</h4>
+    <ol>
+      {explanation.stepByStep.map((step) => (
+        <li>
+          <InlineText text={step} />
+        </li>
+      ))}
+    </ol>
+    {explanation.executionTable && explanation.executionTable.length > 0 && (
+      <table class="mcq-exec-table">
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Expression / Action</th>
+            <th>Internal State</th>
+            <th>Result / Output</th>
+          </tr>
+        </thead>
+        <tbody>
+          {explanation.executionTable.map((row) => (
+            <tr>
+              <td><InlineText text={row.step} /></td>
+              <td><InlineText text={row.expression} /></td>
+              <td><InlineText text={row.state} /></td>
+              <td><InlineText text={row.result} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+
+  <div class="mcq-exp-section">
+    <h4>Why the other options are incorrect</h4>
+    <ul>
+      {explanation.whyOthersIncorrect.map((item) => (
+        <li>
+          <strong>Option {item.optionId} (<InlineText text={item.optionText} />):</strong>{' '}
+          <InlineText text={item.reason} />
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  {explanation.additionalExamples.length > 0 && (
+    <div class="mcq-exp-section">
+      <h4>Additional code examples</h4>
+      {explanation.additionalExamples.map((ex) => (
+        <div>
+          <p class="mcq-example-title">{ex.title}</p>
+          <CodeBlock code={ex.code} lang={ex.lang} />
+          {ex.caption && (
+            <p class="mcq-example-caption">
+              <InlineText text={ex.caption} />
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+
+  {explanation.realWorldUseCases.length > 0 && (
+    <div class="mcq-exp-section">
+      <h4>Real-world use cases</h4>
+      <ul>
+        {explanation.realWorldUseCases.map((uc) => (
+          <li>
+            <InlineText text={uc} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  {explanation.interviewPoints.length > 0 && (
+    <div class="mcq-exp-section">
+      <h4>Important interview points</h4>
+      <ul>
+        {explanation.interviewPoints.map((pt) => (
+          <li>
+            <InlineText text={pt} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</div>

@@ -1,0 +1,47 @@
+---
+import type { QuizQuestion, QuizTopicMeta } from '../../types/quiz';
+
+interface Props {
+  topics: QuizTopicMeta[];
+  questions: QuizQuestion[];
+}
+
+const { topics, questions } = Astro.props;
+---
+
+<section class="quiz-topic-nav quiz-surface" aria-label="Assessment topics and questions">
+  <div class="quiz-topic-nav-header">
+    <p>Jump to Topic & Questions</p>
+    <div class="quiz-topic-nav-legend" aria-hidden="true">
+      <span class="quiz-legend-item"><span class="quiz-legend-dot"></span> Unanswered</span>
+      <span class="quiz-legend-item"><span class="quiz-legend-dot quiz-legend-dot--ok"></span> Correct</span>
+      <span class="quiz-legend-item"><span class="quiz-legend-dot quiz-legend-dot--err"></span> Incorrect</span>
+      <span class="quiz-legend-item"><span class="quiz-legend-dot quiz-legend-dot--assisted"></span> * Assisted</span>
+    </div>
+  </div>
+
+  <div class="quiz-topic-list">
+    {topics.map((topic, idx) => {
+      const topicQuestions = questions.filter((q) => q.topicId === topic.id);
+      return (
+        <div class="quiz-topic-row">
+          <a href={`#${topic.sectionAnchor}`} class="quiz-topic-link">
+            {idx + 1}. {topic.label}
+          </a>
+          <div class="quiz-q-pills">
+            {topicQuestions.map((q) => (
+              <a
+                href={`#${q.id}`}
+                class="quiz-q-pill"
+                data-topic-pill={q.id}
+                title={q.examNumber ? `Question ${q.number} (Exam #${q.examNumber}): ${q.title}` : `Question ${q.number}: ${q.title}`}
+              >
+                Q{q.number}
+              </a>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</section>

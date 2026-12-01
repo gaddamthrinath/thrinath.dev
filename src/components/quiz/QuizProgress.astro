@@ -1,0 +1,94 @@
+---
+interface Props {
+  totalQuestions: number;
+  storageKey: string;
+}
+
+const { totalQuestions, storageKey } = Astro.props;
+---
+
+<aside
+  class="quiz-progress quiz-surface"
+  data-quiz-progress
+  data-storage-key={storageKey}
+  data-total-questions={totalQuestions}
+  aria-label="Assessment progress tracker"
+>
+  <div class="quiz-progress-top">
+    <p class="quiz-progress-title">Assessment Progress</p>
+    <div class="quiz-progress-actions">
+      <button
+        type="button"
+        class="quiz-btn-ghost"
+        data-reset-init
+      >
+        Reset Progress
+      </button>
+      <div class="quiz-reset-confirm" data-reset-confirm hidden>
+        <span>Clear saved score?</span>
+        <button
+          type="button"
+          class="quiz-btn-ghost quiz-btn-danger"
+          data-reset-confirm-btn
+        >
+          Confirm Reset
+        </button>
+        <button
+          type="button"
+          class="quiz-btn-ghost"
+          data-reset-cancel-btn
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="quiz-progress-bar-track"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax={totalQuestions}
+    aria-valuenow="0"
+    aria-label="Questions attempted"
+    data-progress-bar
+  >
+    <div class="quiz-progress-bar-fill" data-progress-fill></div>
+  </div>
+
+  <div class="quiz-stats-grid">
+    <div class="quiz-stat">
+      <span class="quiz-stat-label">Total</span>
+      <span class="quiz-stat-value" data-stat-total>{totalQuestions}</span>
+    </div>
+    <div class="quiz-stat">
+      <span class="quiz-stat-label">Attempted</span>
+      <span class="quiz-stat-value" data-stat-attempted>0</span>
+    </div>
+    <div class="quiz-stat quiz-stat--ok">
+      <span class="quiz-stat-label">Correct</span>
+      <span class="quiz-stat-value" data-stat-correct>0</span>
+    </div>
+    <div class="quiz-stat quiz-stat--err">
+      <span class="quiz-stat-label">Incorrect</span>
+      <span class="quiz-stat-value" data-stat-incorrect>0</span>
+    </div>
+    <div class="quiz-stat">
+      <span class="quiz-stat-label">Remaining</span>
+      <span class="quiz-stat-value" data-stat-remaining>{totalQuestions}</span>
+    </div>
+    <div class="quiz-stat">
+      <span class="quiz-stat-label">Accuracy</span>
+      <span class="quiz-stat-value" data-stat-accuracy>0%</span>
+    </div>
+  </div>
+
+  <p class="quiz-progress-note" data-progress-note>
+    Your first attempt on each question is recorded locally in your browser. Accuracy is calculated from attempted questions (unassisted vs. assisted tracked separately).
+  </p>
+</aside>
+
+<script>
+  import { initQuizEngine } from '../../scripts/quiz-engine';
+  initQuizEngine();
+</script>
